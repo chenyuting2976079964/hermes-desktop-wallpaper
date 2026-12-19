@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.install-*/
+.install-metadata.json
+.install-metadata.json.lock
+.venv/
