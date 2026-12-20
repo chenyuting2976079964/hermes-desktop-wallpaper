@@ -24,11 +24,25 @@ from typing import Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-DEFAULT_FOLDER = r"D:\hermes\backgrounds"
-MAX_IMAGE_BYTES = 12 * 1024 * 1024  # 12 MB cap on streamed images
-SELECTION_FILE = ".wallpaper-selection.json"
+def _default_folder() -> Path:
+    """`<HERMES_HOME>/backgrounds`.
 
-router = APIRouter()
+    Hermes sets HERMES_HOME in every process it spawns (the directory that
+    holds config.yaml — e.g. D:\\hermes on a D:-drive install, ~/.hermes on
+    a stock install), so the wallpaper folder follows the install location
+    instead of being hardcoded to one machine's path.
+    """
+    home = os.environ.get("HERMES_HOME", "").strip()
+    if home:
+        return Path(home) / "backgrounds"
+    return Path.home() / ".hermes" / "backgrounds"
+
+
+def _folder() -> Path:
+    override = os.environ.get("HERMES_WALLPAPER_FOLDER", "").strip()
+    p = Path(override) if override else _default_folder()
+    p.mkdir(parents=True, exist_ok=True)
+    return p
 
 _MIME: Dict[str, str] = {
     ".jpg": "image/jpeg",
@@ -40,11 +54,10 @@ _MIME: Dict[str, str] = {
     ".avif": "image/avif",
 }
 
+MAX_IMAGE_BYTES = 12 * 1024 * 1024  # 12 MB cap on streamed images
+SELECTION_FILE = ".wallpaper-selection.json"
 
-def _folder() -> Path:
-    p = Path(os.environ.get("HERMES_WALLPAPER_FOLDER", DEFAULT_FOLDER))
-    p.mkdir(parents=True, exist_ok=True)
-    return p
+router = APIRouter()
 
 
 def _valid_name(name: str) -> bool:

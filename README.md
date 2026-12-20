@@ -29,24 +29,33 @@ FastAPI 后端，把图片读成 **base64 data-URI** 返回，前端拿到后直
 
 ## 安装
 
-1. 把本仓库拷到 Hermes 的插件目录（Windows 默认）：
+Hermes 的安装目录叫 **Hermes home**（放着 `config.yaml` 的那个目录）。
+默认位置：
 
-   ```
-   D:\hermes\plugins\desktop-wallpaper\
-   ├── dashboard\manifest.json
-   └── dashboard\plugin_api.py
-   ```
+- Windows 标准安装：`C:\Users\<你>\.hermes`
+- Linux / macOS：`~/.hermes`
+- 自定义安装（如 D 盘）：环境变量 `HERMES_HOME` 指哪里就是哪里
+  （本机进程里 `echo %HERMES_HOME%` / `echo $HERMES_HOME` 可查）
 
-2. 在对应 profile 的 `config.yaml` 的 `plugins.enabled` 里加一行 `- desktop-wallpaper`
-   （信任门：dashboard 只加载 `plugins.enabled` 里登记过的插件）。
-3. 重启 Hermes。依赖：`fastapi`、`pydantic`、`Pillow`（Hermes 运行环境自带；
-   缺 Pillow 时亮度/缩略图功能降级为 500，基础列出不受影响）。
+把本仓库内容拷到 home 下的插件目录：
+
+```
+<HERMES_HOME>\plugins\desktop-wallpaper\
+├── dashboard\manifest.json
+└── dashboard\plugin_api.py
+```
+
+然后在对应 profile 的 `<HERMES_HOME>\config.yaml`（或
+`<HERMES_HOME>\profiles\<name>\config.yaml`）的 `plugins.enabled` 里加
+一行 `- desktop-wallpaper`（信任门：dashboard 只加载登记过的插件）。
+重启 Hermes。依赖：`fastapi`、`pydantic`、`Pillow`（Hermes 运行环境自带；
+缺 Pillow 时亮度/缩略图功能降级为 500，基础列出不受影响）。
 
 ## 配置
 
 | 项 | 说明 |
 |---|---|
-| 壁纸文件夹 | 默认 `D:\hermes\backgrounds`；设环境变量 `HERMES_WALLPAPER_FOLDER` 可改。文件夹不存在会自动创建 |
+| 壁纸文件夹 | 默认 `<HERMES_HOME>\backgrounds`（跟随安装位置，不写死任何机器的路径）；设环境变量 `HERMES_WALLPAPER_FOLDER` 可改。文件夹不存在会自动创建 |
 | 单图大小上限 | 12 MB（流式端点硬限制） |
 | 支持格式 | jpg / jpeg / png / webp / gif / bmp / avif |
 
