@@ -1,7 +1,7 @@
 # Hermes Desktop Wallpaper（桌面壁纸插件）
 
-Hermes 桌面应用（dashboard）的壁纸插件：让 Hermes 桌面 App 的背景变成你自己的图片，
-并能一键写入 Windows 桌面壁纸。
+Hermes 桌面应用（dashboard）的壁纸插件：让 Hermes 桌面 App 的背景变成你自己的图片。
+**只在 Hermes 内生效，从不写入/影响 Windows 系统桌面。**
 
 > Hermes Agent is built by Nous Research. This is a user-side dashboard plugin,
 > part of the dashboard plugin API (`/api/plugins/<name>/`).
@@ -24,8 +24,9 @@ FastAPI 后端，把图片读成 **base64 data-URI** 返回，前端拿到后直
 - **选择记忆**：`POST /selection` 记住你选的壁纸，App 重启可恢复（侧车文件
   `.wallpaper-selection.json`）
 - **随机抽卡**：`GET /random`，配合"换一张"按钮
-- **写入 Windows 桌面壁纸**：`POST /apply`（SystemParametersInfoW），
-  `GET /current` 读注册表看你当前的桌面壁纸
+- **只看不动桌面**：`GET /current` 只读注册表告诉你系统当前桌面壁纸是什么；
+  本插件**从不写入系统桌面**——它只改 Hermes App 自己的背景，Windows 桌面壁纸
+  由你/壁纸引擎自行管理（早期的 `/apply` 写桌面端点已按需求移除）
 
 ## 安装
 
@@ -59,8 +60,8 @@ Hermes 的安装目录叫 **Hermes home**（放着 `config.yaml` 的那个目录
 | 单图大小上限 | 12 MB（流式端点硬限制） |
 | 支持格式 | jpg / jpeg / png / webp / gif / bmp / avif |
 
-> 如果你在用 WallpaperEngine 等壁纸引擎：`/apply` 写的是 Windows 静态壁纸，
-> 引擎自身的动态覆盖是否继续生效取决于引擎的行为，与本插件无关。
+> 本插件不写系统桌面：`GET /current` 只是只读查询。你用 WallpaperEngine 之类的
+> 壁纸引擎管理桌面时完全不受影响。
 
 ## API（挂载在 `/api/plugins/desktop-wallpaper/`）
 
@@ -75,8 +76,7 @@ Hermes 的安装目录叫 **Hermes home**（放着 `config.yaml` 的那个目录
 | GET | `/random` | 随机一张：`{name, lum}` |
 | GET | `/selection` | 上次选择的壁纸名（无则 `null`） |
 | POST | `/selection` | `{"name": "x.png"}` 记住选择 |
-| GET | `/current` | Windows 当前桌面壁纸路径（注册表 `HKCU\Control Panel\Desktop`） |
-| POST | `/apply?name=` | 把文件夹里的图设为 Windows 桌面壁纸 |
+| GET | `/current` | 只读查询 Windows 当前桌面壁纸路径（注册表 `HKCU\Control Panel\Desktop`），不改任何东西 |
 
 示例：
 
@@ -90,8 +90,7 @@ curl -X POST http://127.0.0.1:<dashboard-port>/api/plugins/desktop-wallpaper/imp
 curl -X POST http://127.0.0.1:<dashboard-port>/api/plugins/desktop-wallpaper/selection `
      -H "Content-Type: application/json" -d '{\"name\": \"sunset.jpg\"}'
 
-# 应用到 Windows 桌面
-curl -X POST "http://127.0.0.1:<dashboard-port>/api/plugins/desktop-wallpaper/apply?name=sunset.jpg"
+（本插件不写系统桌面；系统桌面壁纸可查 `GET /current`，只读）
 ```
 
 ## 安全设计
@@ -100,7 +99,7 @@ curl -X POST "http://127.0.0.1:<dashboard-port>/api/plugins/desktop-wallpaper/ap
 - **大小**：12 MB 上限，防止超大图撑爆 data-URI 响应
 - **内容**：导入必须通过 PIL 解码验证，扩展名骗不过去
 - **`/file` 通道**：仅限绝对路径且扩展名在支持列表内（本机 dashboard 只监听回环地址）
-- **`/apply` 写入面**：只能设置壁纸文件夹里的图，不能借道写任意路径
+- **桌面边界**：唯一的桌面相关端点 `GET /current` 是纯只读注册表查询；插件没有任何写系统桌面的代码路径
 
 ## 测试
 

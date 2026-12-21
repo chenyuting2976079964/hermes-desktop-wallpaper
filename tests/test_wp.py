@@ -82,10 +82,11 @@ assert api.file(path=str(TMP / "blue.png"))["ok"]
 expect_http(400, api.file, path="relative.png")
 expect_http(400, api.image, name="..\\secrets")
 
-# /current + /apply: Windows only; skip the rest on other platforms
+# /current: read-only registry lookup (Windows only)
 if os.name == "nt":
     assert api.current_desktop()["ok"]
-    import ctypes
-    assert hasattr(ctypes.windll.user32, "SystemParametersInfoW")
+# the plugin has no desktop-writing path: /apply was removed
+names = [r.path for r in api.router.routes]
+assert "/apply" not in names, names
 
 print("ALL TESTS PASSED")

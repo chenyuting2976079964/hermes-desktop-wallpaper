@@ -261,7 +261,12 @@ def set_selection(req: SelectionReq) -> dict:
 
 @router.get("/current")
 def current_desktop() -> dict:
-    """The image Windows currently uses as its desktop wallpaper (registry read)."""
+    """The image Windows currently uses as its desktop wallpaper (registry read).
+
+    Read-only: the plugin never writes to the desktop (the former /apply
+    endpoint was removed at the owner's request — this plugin only affects
+    the Hermes app, not the OS desktop).
+    """
     try:
         import winreg
 
@@ -272,26 +277,3 @@ def current_desktop() -> dict:
         return {"ok": True, "path": path or None}
     except Exception as e:
         raise HTTPException(500, f"cannot read current desktop wallpaper: {e}")
-
-
-@router.post("/apply")
-def apply_desktop(name: str = Query(...)) -> dict:
-    """Set the given folder image as the Windows desktop wallpaper."""
-    p = _resolve_folder_image(name)
-    try:
-        import ctypes
-
-        SPI_SETDESKWALLPAPER = 0x0014
-        SPCF_SENDCHANGE = 2
-        r = ctypes.windll.user32.SystemParametersInfoW(
-            SPI_SETDESKWALLPAPER, 0, str(p), SPCF_SENDCHANGE
-        )
-    except Exception as e:
-        raise HTTPException(500, f"failed to set desktop wallpaper: {e}")
-    if not r:
-        raise HTTPException(
-            500,
-            "SystemParametersInfoW returned non-zero; the file may be locked "
-            "or the format unsupported by Windows",
-        )
-    return {"ok": True, "name": p.name, "path": str(p)}
